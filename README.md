@@ -1,6 +1,6 @@
 # AI-powered prospect discovery
 
-A FastAPI service that turns a natural-language audience query into public profiles with source-backed links and published contacts. The live path uses Claude Haiku 5.5 for intent and either Brave Search or Google Custom Search for discovery. A separate offline demo exercises the same extraction, filtering, consolidation and response code against five reviewed public profiles.
+A FastAPI service that turns a natural-language audience query into public profiles with source-backed links and published contacts. The live path uses Claude Haiku 5.5 for intent and either Brave Search or Google Custom Search for discovery. The credential-free demo searches a small directory of reviewed public profiles using free-text keywords and common aliases. It accepts new queries and returns an empty list when the directory has no match. Try “F1 lovers in India” or “Formula One fans based in Mumbai”. [Public demo](https://ai-prospect-discovery-9sxl.onrender.com/docs)
 
 ## Run the local demo
 
@@ -30,7 +30,7 @@ The reviewed London example returns the following response.
   "total_prospects": 1,
   "prospects": [{
     "name": "Harry Bremner",
-    "location": "London",
+    "location": "London, UK",
     "social_link": [{
       "platform": "LinkedIn",
       "link": "https://linkedin.com/in/harry-bremner-a00263198"
@@ -76,7 +76,7 @@ Search uses publicly indexed evidence. The service can return zero results when 
 
 On 29 November 2026 the production Anthropic adapter parsed the London startup-founder query with Claude Haiku 5.5. The response identified an individual audience, London as the city and the UK as the country. Anthropic reported 971 input tokens and 169 output tokens for this one request.
 
-All five assignment cases have reproducible offline results. Search adapter protocol tests use simulated Google and Brave responses. End-to-end live discovery, live contact attribution, and cross-platform precision still need verification with a search credential. A public GitHub URL and a hosted service with a working POST endpoint and public documentation are outstanding submission items.
+All five assignment cases have reproducible offline results. Search adapter protocol tests use simulated Google and Brave responses. End-to-end live discovery, live contact attribution, and cross-platform precision still need verification with a search credential. The hosted demo searches the five assignment profiles plus the public profiles recorded in [the directory supplement](examples/profiles.json). The live application is a separate entry point.
 
 ## Verification
 
