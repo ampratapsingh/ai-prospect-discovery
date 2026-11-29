@@ -1,0 +1,37 @@
+[
+  {
+    "query": "Football lovers in Washington DC in USA",
+    "audience": "football lovers", "interest": "football", "city": "Washington DC", "state": "District of Columbia", "country": "USA", "country_terms": ["United States"],
+    "topic_terms": ["football","soccer"], "role_terms": ["fan","love with soccer"], "place_terms": ["Washington DC","Washington District of Columbia"],
+    "name": "Grace Sherman", "url": "https://www.linkedin.com/in/grace-sherman-95b6a3202",
+    "summary": "Washington, District of Columbia, United States. Describes how she fell in love with soccer during childhood."
+  },
+  {
+    "query": "Digital marketing agency owners in New York USA",
+    "audience": "digital marketing agency owners", "interest": "digital marketing agency", "city": "New York", "state": "New York", "country": "USA", "country_terms": ["United States"],
+    "topic_terms": ["digital marketing agency"], "role_terms": ["owner","founder"], "place_terms": ["New York"],
+    "name": "Simon Jack", "url": "https://www.linkedin.com/in/simon-jack-78431b210",
+    "summary": "New York, United States. Identifies himself as co-founder of Digital Marketing Agency on Demand."
+  },
+  {
+    "query": "Startup founders in London UK",
+    "audience": "startup founders", "interest": "startup", "city": "London", "state": "England", "country": "UK", "country_terms": ["United Kingdom"],
+    "topic_terms": ["startup"], "role_terms": ["founder","co-founding"], "place_terms": ["London"],
+    "name": "Harry Bremner", "url": "https://uk.linkedin.com/in/harry-bremner-a00263198",
+    "summary": "London, England, United Kingdom. Describes co-founding a stealth startup."
+  },
+  {
+    "query": "Cricket lovers in Ahmedabad India",
+    "audience": "cricket lovers", "interest": "cricket", "city": "Ahmedabad", "state": "Gujarat", "country": "India", "country_terms": ["India"],
+    "topic_terms": ["cricket"], "role_terms": ["enthusiast","fan"], "place_terms": ["Ahmedabad"],
+    "name": "Abhishek Paliwal", "url": "https://in.linkedin.com/in/abhishek-paliwal-42b6b0286",
+    "summary": "Ahmedabad, Gujarat, India. Describes himself as a cricket enthusiast."
+  },
+  {
+    "query": "Restaurant owners in Dubai UAE",
+    "audience": "restaurant owners", "interest": "restaurant", "city": "Dubai", "state": "", "country": "UAE", "country_terms": ["United Arab Emirates"],
+    "topic_terms": ["restaurant"], "role_terms": ["owner","proprietor"], "place_terms": ["Dubai"],
+    "name": "Mitesh Patel", "url": "https://ae.linkedin.com/in/patel-mitesh",
+    "summary": "Dubai, United Arab Emirates. Describes himself as a restaurant owner and director."
+  }
+]
