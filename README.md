@@ -78,7 +78,9 @@ Search uses publicly indexed evidence. The service can return zero results when 
 
 On 29 November 2026 the production Anthropic adapter parsed the London startup-founder query with Claude Haiku 5.5. The response identified an individual audience, London as the city and the UK as the country. Anthropic reported 971 input tokens and 169 output tokens for this one request.
 
-The five assignment cases also have reproducible offline fixtures. Only the test harness loads these profiles. Public requests retrieve search evidence from the configured provider.
+The public service returned four indexed LinkedIn profiles for “F1 lovers in India” on 29 November 2026. Live matches can change as the index changes. [Public HTTP verification log](examples/live-verification.jsonl)
+
+All five assignment queries returned HTTP 200 in the live run. New York marketing agency owners returned one profile, London startup founders two, and Ahmedabad cricket enthusiasts one. Washington DC football enthusiasts and Dubai restaurant owners returned empty lists after evidence filtering. The five assignment cases also have reproducible offline fixtures. Only the test harness loads these profiles. Public requests retrieve search evidence from the configured provider.
 
 ## Verification
 
