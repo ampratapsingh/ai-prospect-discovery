@@ -30,7 +30,7 @@ async def verify(base_url):
     if not base_url:
         app.state.discovery = Discovery(ReviewedExamples())
         transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url=base_url or "http://replay", timeout=45) as client:
+    async with httpx.AsyncClient(transport=transport, base_url=base_url or "http://replay", timeout=105) as client:
         for case in CASES:
             response = await client.post("/prospect-discovery", json={"query": case["query"]})
             response.raise_for_status()

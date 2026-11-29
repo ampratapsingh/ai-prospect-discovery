@@ -118,10 +118,10 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sources.intent.await_count, 1)
         self.assertEqual(self.sources.search.await_count, len(SCOPES))
 
-    async def test_missing_search_configuration_precedes_inference(self):
+    async def test_missing_claude_configuration_precedes_inference(self):
         from unittest.mock import patch
         with patch.dict("os.environ", {"BRAVE_SEARCH_API_KEY": "", "GOOGLE_API_KEY": "",
-                                       "GOOGLE_CSE_ID": "", "ANTHROPIC_API_KEY": "test-key"}):
+                                       "GOOGLE_CSE_ID": "", "ANTHROPIC_API_KEY": ""}):
             with patch.object(Providers, "intent", new_callable=AsyncMock) as intent:
                 async with app.router.lifespan_context(app):
                     self.assertEqual((await self.post(CASES[0]["query"])).status_code, 503)

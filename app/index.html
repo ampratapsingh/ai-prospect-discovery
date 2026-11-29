@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prospect Discovery</title>
+<style>
+:root{color-scheme:light;font:17px/1.5 "Inter",system-ui,sans-serif;color:#172d2a;background:#f5f7f3}*{box-sizing:border-box}body{margin:0}main{max-width:830px;margin:auto;padding:clamp(24px,6vw,60px) 20px}nav{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #c9d5cd;padding-bottom:18px}a{color:#126050}h1{font:normal clamp(38px,7vw,64px)/1.06 Georgia,serif;letter-spacing:-.045em;margin:56px 0 16px}form,article{background:white;border:1px solid #c9d5cd;border-radius:12px;padding:20px}form{margin:28px 0}label{font-weight:650;display:block}textarea{font:inherit;width:100%;min-height:85px;padding:10px;margin:8px 0 12px;border:1px solid #899d94;border-radius:5px}button{font:inherit;background:#185548;color:white;border:0;border-radius:6px;padding:10px 18px;cursor:pointer}button:disabled{opacity:.65}article{margin:10px 0}article h2{margin:0;font-size:1.15rem}article a{margin-right:14px;display:inline-block}#status{font-weight:600}
+</style></head><body><main><nav><strong>Prospect Discovery</strong><a href="/docs">API documentation</a></nav>
+<h1>Find public profiles</h1><p>Describe an audience and a location. Search results include public profile links and contact details when the source supports them.</p>
+<form id="search"><label for="query">Who are you looking for?</label><textarea id="query" maxlength="400" minlength="3" required placeholder="F1 enthusiasts in India"></textarea><button>Search profiles</button></form>
+<p id="status" role="status" aria-live="polite"></p><section id="results"></section></main>
+<script>
+const form=document.querySelector('form'),statusLine=document.querySelector('#status'),results=document.querySelector('#results');
+form.addEventListener('submit',async event=>{
+ event.preventDefault();const button=form.querySelector('button');button.disabled=true;results.replaceChildren();statusLine.textContent='Searching public sources…';
+ try{
+  const response=await fetch('/prospect-discovery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:document.querySelector('#query').value.trim()})});
+  const data=await response.json();if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:'Please check your query and try again.');
+  statusLine.textContent=data.total_prospects?data.total_prospects+' matching profile'+(data.total_prospects===1?'':'s'):'No profiles had enough public evidence for this query.';
+  if(response.headers.has('X-Unavailable-Scopes'))statusLine.textContent+=' Some search sources were unavailable.';
+  for(const prospect of data.prospects){const card=document.createElement('article'),name=document.createElement('h2'),place=document.createElement('p');name.textContent=prospect.name;place.textContent=prospect.location||'';card.append(name,place);
+   for(const item of prospect.social_link){const link=document.createElement('a');link.href=item.link;link.textContent=item.platform;link.rel='noopener noreferrer';card.append(link)}results.append(card)}
+ }catch(error){statusLine.textContent=error.message}finally{button.disabled=false}
+});
+</script></body></html>

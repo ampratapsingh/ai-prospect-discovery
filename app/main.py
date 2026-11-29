@@ -1,5 +1,10 @@
 import asyncio
 from contextlib import asynccontextmanager
+from collections import deque
+from pathlib import Path
+from time import monotonic
+
+from fastapi.responses import FileResponse
 
 import httpx
 from cachetools import TTLCache
@@ -13,10 +18,12 @@ from .providers import InvalidQuery, ProviderError, Providers
 
 
 class Discovery:
-    def __init__(self, providers):
+    def __init__(self, providers, scopes=SCOPES):
+        self.scopes = tuple(scopes)
+        self.attempts = deque()
         self.providers = providers
         self.intents = TTLCache(maxsize=256, ttl=3600)
-        self.results = TTLCache(maxsize=128, ttl=300)
+        self.results = TTLCache(maxsize=128, ttl=1800)
         self.locks = [asyncio.Lock() for _ in range(32)]
 
     async def run(self, query):
@@ -24,20 +31,26 @@ class Discovery:
         async with self.locks[hash(key) % len(self.locks)]:
             if key in self.results:
                 return self.results[key], []
+            now = monotonic()
+            while self.attempts and self.attempts[0] <= now - 86400:
+                self.attempts.popleft()
+            if len(self.attempts) >= 40 or (len(self.attempts) >= 5 and self.attempts[-5] > now - 60):
+                raise HTTPException(429, "Discovery request limit reached. Try again later.")
+            self.attempts.append(now)
             if key not in self.intents:
                 self.intents[key] = await self.providers.intent(query)
             intent = self.intents[key]
 
             async def collect(scope):
                 try:
-                    async with asyncio.timeout(18):
+                    async with asyncio.timeout(80 if scope == "Claude Web Search" else 18):
                         return await self.providers.search(scope, intent)
                 except (ProviderError, TimeoutError):
                     return None
 
-            batches = await asyncio.gather(*(collect(scope) for scope in SCOPES))
-            failed = [scope for scope, batch in zip(SCOPES, batches) if batch is None]
-            if len(failed) == len(SCOPES):
+            batches = await asyncio.gather(*(collect(scope) for scope in self.scopes))
+            failed = [scope for scope, batch in zip(self.scopes, batches) if batch is None]
+            if len(failed) == len(self.scopes):
                 raise ProviderError()
             candidates = (extract(hit, intent) for batch in batches if batch for hit in batch)
             prospects = consolidate(item for item in candidates if item)
@@ -52,7 +65,8 @@ async def lifespan(app):
     async with httpx.AsyncClient(timeout=httpx.Timeout(7, connect=3)) as client:
         providers = Providers(client)
         search_configured = providers.brave or (providers.google and providers.engine)
-        app.state.discovery = Discovery(providers) if search_configured else None
+        scopes = SCOPES if search_configured else ("Claude Web Search",)
+        app.state.discovery = Discovery(providers, scopes) if providers.anthropic_key else None
         yield
 
 
@@ -65,9 +79,9 @@ router = APIRouter()
 @router.post("/prospect-discovery", response_model=Result)
 async def discover(body: Query, request: Request, response: Response):
     if request.app.state.discovery is None:
-        raise HTTPException(503, "Search provider is not configured.")
+        raise HTTPException(503, "Claude credentials are not configured.")
     try:
-        async with asyncio.timeout(35):
+        async with asyncio.timeout(95):
             prospects, failed = await request.app.state.discovery.run(body.query)
     except InvalidQuery:
         raise HTTPException(422, "Describe an audience or interest to discover.") from None
@@ -81,3 +95,7 @@ async def discover(body: Query, request: Request, response: Response):
 
 
 app.include_router(router)
+
+@app.get("/", include_in_schema=False)
+async def home():
+    return FileResponse(Path(__file__).with_name("index.html"))

@@ -1,16 +1,18 @@
 # AI-powered prospect discovery
 
-A FastAPI service that turns a natural-language audience query into public profiles with source-backed links and published contacts. The live path uses Claude Haiku 5.5 for intent and either Brave Search or Google Custom Search for discovery. The credential-free demo searches a small directory of reviewed public profiles using free-text keywords and common aliases. It accepts new queries and returns an empty list when the directory has no match. Try “F1 lovers in India” or “Formula One fans based in Mumbai”. [Public demo](https://ai-prospect-discovery-9sxl.onrender.com/docs)
+Search for public profiles by audience, interest and location. The deployed FastAPI service parses each new query with Claude Haiku 5.5, searches the live web through Anthropic, and validates source evidence before returning matches. [Open the site](https://ai-prospect-discovery-9sxl.onrender.com/) · [Interactive API](https://ai-prospect-discovery-9sxl.onrender.com/docs)
 
-## Run the local demo
+## Run locally
 
-Use Python 3.11 or later. The recorded verification used Python 3.14.2.
+Use Python 3.11 or later. Install the pinned dependencies, copy the environment template, and set ANTHROPIC_API_KEY to a Claude API key with web search enabled.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-lock.txt
-uvicorn examples.demo:app --host 127.0.0.1 --port 4000
+cp .env.example .env
+# Set ANTHROPIC_API_KEY in .env before starting.
+uvicorn app.main:app --host 127.0.0.1 --port 4000
 ```
 
 Open [interactive API documentation](http://localhost:4000/docs) or submit a request.
@@ -39,14 +41,13 @@ The reviewed London example returns the following response.
 }
 ```
 
-## Run live discovery
+## Production configuration
 
-1. Stop the example server if it occupies port 4000. Copy `.env.example` to `.env`.
-2. Set `ANTHROPIC_API_KEY` and `BRAVE_SEARCH_API_KEY`. For an eligible Google Programmable Search Engine, supply `GOOGLE_API_KEY` and `GOOGLE_CSE_ID` instead of the Brave key. Configure that engine to cover the desired websites. When both search configurations are present, the service selects Google.
-3. Run `uvicorn app.main:app --host 127.0.0.1 --port 4000`. Use the same POST route for arbitrary audience descriptions.
-4. On a hosting service, install the locked requirements, configure the secrets in its environment, and start `uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-4000}"`. The documentation is served at `/docs`. Apply an ingress quota appropriate to the provider budget before exposing the paid endpoint.
+Render runs one Python worker on the free plan. Set the Anthropic key in the service environment. The canonical start command is `uvicorn app.main:app --host 0.0.0.0 --port "$PORT"`. The earlier Render entry point aliases that same application. The homepage and Swagger call the same live POST endpoint.
 
-Google has closed its Custom Search JSON API to new customers. Brave provides the onboarding path for a new account. Use the provider plan and result-storage rights appropriate to the deployment. [Google API availability](https://developers.google.com/custom-search/v1/overview) · [Brave Search API](https://api-dashboard.search.brave.com/app/documentation/web-search/get-started)
+Anthropic hosted search is selected when only the Claude key is configured. The service allows two web searches per request across supported profile domains. It joins provider-issued citation excerpts to URLs returned by the search tool. Generated prose is discarded. Google Custom Search or Brave Search can optionally supply indexed metadata instead. Existing Google customers can set GOOGLE_API_KEY and GOOGLE_CSE_ID; Brave customers can set BRAVE_SEARCH_API_KEY.
+
+Successful responses are cached for 30 minutes. Each worker admits five uncached requests per rolling minute and 40 per rolling day, including failed attempts. Cache hits bypass those limits. Counters reset on process restart, including free-instance cold starts. Configure account-level billing limits for a durable spending ceiling and use shared quota storage before scaling to multiple workers.
 
 ## Discovery coverage
 
@@ -69,6 +70,7 @@ Search uses publicly indexed evidence. The service can return zero results when 
 | 200 | Complete search, including zero matches. |
 | 200 with X-Unavailable-Scopes | One or more scopes failed. The body contains qualifying results from the remaining scopes. |
 | 422 | Invalid request or a query without a usable audience. |
+| 429 | The public service has reached its request allowance. |
 | 503 | Intent service unavailable, missing configuration or failure of every search scope. |
 | 504 | Overall discovery deadline expired. |
 
@@ -76,7 +78,7 @@ Search uses publicly indexed evidence. The service can return zero results when 
 
 On 29 November 2026 the production Anthropic adapter parsed the London startup-founder query with Claude Haiku 5.5. The response identified an individual audience, London as the city and the UK as the country. Anthropic reported 971 input tokens and 169 output tokens for this one request.
 
-All five assignment cases have reproducible offline results. Search adapter protocol tests use simulated Google and Brave responses. End-to-end live discovery, live contact attribution, and cross-platform precision still need verification with a search credential. The hosted demo searches the five assignment profiles plus the public profiles recorded in [the directory supplement](examples/profiles.json). The live application is a separate entry point.
+The five assignment cases also have reproducible offline fixtures. Only the test harness loads these profiles. Public requests retrieve search evidence from the configured provider.
 
 ## Verification
 
@@ -108,6 +110,6 @@ Rates are standard USD per million text tokens, input / output, consulted on 29 
 
 Pricing, context and schema support come from the providers. [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) · [Flash-Lite specifications](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-flash-lite) · [Pro specifications](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-pro-preview) · [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output) · [Claude model comparison](https://platform.claude.com/docs/en/models/overview) · [Claude structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
 
-**Default to Claude Haiku 5.5.** One short structured call supplies the audience, query terms, synonyms and geography for every platform. A planning estimate of 800 input tokens including schema and 160 billable output tokens at the published starting rates gives **$0.00016 per uncached discovery** for the LLM. Search API charges are additional, with seven initial searches and up to one retry per scope. Claude output is capped at 512 tokens and the service makes one attempt per intent lookup. Account pricing and output length affect the bill. Allow an estimated 1–4 seconds for ordinary intent extraction and roughly 4–15 seconds for a full successful lookup, depending on the index, queue and quota. These figures have not been measured against live providers.
+**Default to Claude Haiku 5.5.** One structured intent call feeds a second Messages call with up to two hosted searches. At the published starting token rates, 800 input and 160 output tokens for intent cost about $0.00016. A search call with 15,000 input and 1,000 output tokens would add about $0.002 in token fees. At $10 per 1,000 searches, one or two tool uses add $0.01–$0.02. This yields an illustrative total of $0.012–$0.022 per uncached request. Actual usage depends on search context and account pricing. Allow tens of seconds for live retrieval; the overall server deadline is 95 seconds. [Anthropic web search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool)
 
 Gemini Flash-Lite is a fallback candidate for future evaluation and would require its own adapter. The implementation exposes upstream failures for the caller to handle. Intent caching, short prompts, bounded search depth and deterministic URL, contact and relevance checks limit cost. Before changing models, run a labeled query set, compare field accuracy and prospect precision, then measure p50/p95 latency, token use and search charges. Include ambiguous cities, multilingual terms, namesakes and negative examples.

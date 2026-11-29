@@ -2,7 +2,7 @@ import unittest
 
 import httpx
 
-from examples.demo import app
+from examples.reviewed import app
 from examples.verify import CASES
 
 

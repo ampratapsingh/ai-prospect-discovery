@@ -15,7 +15,10 @@ def words(text):
 
 
 def contains(text, term):
-    return bool(words(term)) and f" {words(term)} " in f" {words(text)} "
+    phrase = words(term)
+    if not phrase:
+        return False
+    return bool(re.search(r"(?<!\w)" + re.escape(phrase) + r"(?:s)?(?!\w)", words(text)))
 
 
 def numbers(value):
@@ -113,10 +116,11 @@ def extract(hit: Hit, intent: Intent):
     if not all(any(contains(evidence, term) for term in group)
                for group in (intent.topic_terms, intent.role_terms)):
         return None
-    location = next((place for place in intent.place_terms if contains(evidence, place)), None)
+    location = next((place for place in intent.place_terms if contains(evidence, place) and place.casefold() != "in"), None)
     if intent.place_terms and not location:
         return None
-    if intent.country and not any(contains(evidence, alias) for alias in [intent.country, *intent.country_terms]):
+    if intent.country and not any(contains(evidence, alias) for alias in [intent.country, *intent.country_terms]
+                                  if alias.casefold() != "in"):
         return None
     if not location and isinstance(entity.get("addresslocality"), str):
         location = entity["addresslocality"].strip() or None
